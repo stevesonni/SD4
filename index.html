@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nigeria SDG 4 Campaign Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f0fff4 0%, #ffffff 100%);
+            color: #2d3748;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, #00a86b 0%, #00d084 100%);
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0, 168, 107, 0.3);
+        }
+
+        .header-left h1 {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header-left p {
+            font-size: 12px;
+            opacity: 0.95;
+        }
+
+        .header-right {
+            text-align: right;
+            font-size: 12px;
+        }
+
+        .campaign-status {
+            display: inline-block;
+            background: rgba(255,255,255,0.25);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        /* MAIN GRID */
+        .main-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: 95px 1fr 1fr;
+            gap: 16px;
+            padding: 16px;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        /* KPI CARDS */
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #00a86b, #00d084);
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 6px;
+        }
+
+        .kpi-title {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-badge {
+            font-size: 9px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .kpi-value {
+            font-size: 30px;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .kpi-meta {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .kpi-progress {
+            width: 100%;
+            height: 5px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .kpi-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00a86b, #00d084);
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* CHART SECTIONS */
+        .chart-section {
+            background: white;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .chart-section.span-2 {
+            grid-column: span 2;
+        }
+
+        .chart-header {
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f5f9;
+            flex-shrink: 0;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .chart-subtitle {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        .chart-wrapper {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+        }
+
+        canvas {
+            max-height: 100% !important;
+        }
+
+        /* TABLE */
+        .table-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .data-table {
+            width: 100%;
+            font-size: 12px;
+        }
+
+        .data-table th {
+            text-align: left;
+            font-weight: 700;
+            color: #475569;
+            padding: 6px 10px;
+            border-bottom: 2px solid #e2e8f0;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: sticky;
+            top: 0;
+            background: white;
+        }
+
+        .data-table td {
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .data-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .state-name {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .number {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .status-dot.green { background: #10b981; }
+        .status-dot.yellow { background: #f59e0b; }
+        .status-dot.red { background: #ef4444; }
+
+        /* STATS GRID - BIGGER & BOLDER */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .stat-item {
+            padding: 16px;
+            background: linear-gradient(135deg, #00a86b 0%, #00d084 100%);
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 168, 107, 0.3);
+            transition: all 0.3s;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 168, 107, 0.4);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: rgba(255,255,255,0.9);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-left">
+                <h1>🇳🇬 Nigeria SDG 4 Girls' Education Campaign</h1>
+                <p>Federal Ministry of Education | 6 Northern States</p>
+            </div>
+            <div class="header-right">
+                <div class="campaign-status">● ACTIVE | Day 90/180</div>
+                <div>Last updated: Apr 16, 2026 14:30 WAT</div>
+            </div>
+        </div>
+
+        <!-- MAIN GRID -->
+        <div class="main-grid">
+            <!-- KPI CARDS -->
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div class="kpi-title">Girls Enrolled</div>
+                    <div class="kpi-badge">GROWING</div>
+                </div>
+                <div class="kpi-value">9,200</div>
+                <div class="kpi-meta">Target: 18,000 girls</div>
+                <div class="kpi-progress">
+                    <div class="kpi-progress-bar" style="width: 51%;"></div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div class="kpi-title">Total Reach</div>
+                    <div class="kpi-badge">EXCELLENT</div>
+                </div>
+                <div class="kpi-value">4.2M</div>
+                <div class="kpi-meta">Target: 5.0M people</div>
+                <div class="kpi-progress">
+                    <div class="kpi-progress-bar" style="width: 84%;"></div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div class="kpi-title">Engagement</div>
+                    <div class="kpi-badge">STRONG</div>
+                </div>
+                <div class="kpi-value">5.8%</div>
+                <div class="kpi-meta">129% of target</div>
+                <div class="kpi-progress">
+                    <div class="kpi-progress-bar" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <div class="kpi-title">Budget</div>
+                    <div class="kpi-badge">ON TRACK</div>
+                </div>
+                <div class="kpi-value">₦197M</div>
+                <div class="kpi-meta">50% of ₦395M</div>
+                <div class="kpi-progress">
+                    <div class="kpi-progress-bar" style="width: 50%;"></div>
+                </div>
+            </div>
+
+            <!-- ENROLLMENT TREND -->
+            <div class="chart-section span-2">
+                <div class="chart-header">
+                    <div class="chart-title">📈 Enrollment Momentum</div>
+                    <div class="chart-subtitle">Strong upward trajectory toward 18,000-girl target</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="enrollmentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- CHANNEL PERFORMANCE -->
+            <div class="chart-section">
+                <div class="chart-header">
+                    <div class="chart-title">🎯 Channel Impact</div>
+                    <div class="chart-subtitle">Engagement rates</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="channelChart"></canvas>
+                </div>
+            </div>
+
+            <!-- REACH METRICS - NOW PROMINENT -->
+            <div class="chart-section">
+                <div class="chart-header">
+                    <div class="chart-title">📊 Reach Metrics</div>
+                    <div class="chart-subtitle">Multi-channel impact</div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Radio</div>
+                        <div class="stat-value">2.8M</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Digital</div>
+                        <div class="stat-value">1.3M</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Events</div>
+                        <div class="stat-value">89</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Attendance</div>
+                        <div class="stat-value">18.4K</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATE PERFORMANCE -->
+            <div class="chart-section span-2">
+                <div class="chart-header">
+                    <div class="chart-title">🗺️ State Performance</div>
+                    <div class="chart-subtitle">Geographic enrollment breakdown</div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>State</th>
+                                <th>Enrolled</th>
+                                <th>% Target</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="state-name">Kano</td>
+                                <td class="number">4,800</td>
+                                <td class="number">89%</td>
+                                <td><span class="status-dot green"></span>Leading</td>
+                            </tr>
+                            <tr>
+                                <td class="state-name">Kaduna</td>
+                                <td class="number">2,950</td>
+                                <td class="number">82%</td>
+                                <td><span class="status-dot green"></span>Strong</td>
+                            </tr>
+                            <tr>
+                                <td class="state-name">Bauchi</td>
+                                <td class="number">1,180</td>
+                                <td class="number">71%</td>
+                                <td><span class="status-dot yellow"></span>Monitor</td>
+                            </tr>
+                            <tr>
+                                <td class="state-name">Yobe</td>
+                                <td class="number">890</td>
+                                <td class="number">64%</td>
+                                <td><span class="status-dot yellow"></span>Monitor</td>
+                            </tr>
+                            <tr>
+                                <td class="state-name">Sokoto</td>
+                                <td class="number">720</td>
+                                <td class="number">52%</td>
+                                <td><span class="status-dot red"></span>Focus Area</td>
+                            </tr>
+                            <tr>
+                                <td class="state-name">Zamfara</td>
+                                <td class="number">660</td>
+                                <td class="number">48%</td>
+                                <td><span class="status-dot red"></span>Focus Area</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BUDGET ALLOCATION -->
+            <div class="chart-section span-2">
+                <div class="chart-header">
+                    <div class="chart-title">💰 Strategic Investment</div>
+                    <div class="chart-subtitle">₦395M budget allocation</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI"';
+        Chart.defaults.font.size = 11;
+        Chart.defaults.color = '#64748b';
+
+        // ENROLLMENT TREND - STEEP UPWARD CURVE
+        new Chart(document.getElementById('enrollmentChart'), {
+            type: 'line',
+            data: {
+                labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7', 'Week 8', 'Week 9', 'Week 10', 'Week 11', 'Week 12'],
+                datasets: [{
+                    label: 'Target',
+                    data: [1500, 3000, 4500, 6000, 7500, 9000, 10500, 12000, 13500, 15000, 16500, 18000],
+                    borderColor: '#cbd5e0',
+                    borderDash: [6, 4],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: false
+                }, {
+                    label: 'Actual Enrollment',
+                    data: [400, 1100, 2200, 3600, 4900, 5900, 6700, 7400, 8000, 8500, 8900, 9200],
+                    borderColor: '#00a86b',
+                    backgroundColor: 'rgba(0, 208, 132, 0.2)',
+                    borderWidth: 4,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#00d084',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 3,
+                    pointHoverRadius: 8,
+                    tension: 0.35,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        display: true, 
+                        position: 'top', 
+                        align: 'end',
+                        labels: { 
+                            boxWidth: 12, 
+                            padding: 12, 
+                            font: { size: 12, weight: 700 }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 20000,
+                        grid: { color: '#f1f5f9' },
+                        ticks: { 
+                            callback: v => (v/1000) + 'K',
+                            font: { size: 11, weight: 600 }
+                        }
+                    },
+                    x: { 
+                        grid: { display: false },
+                        ticks: { font: { size: 11, weight: 600 } }
+                    }
+                }
+            }
+        });
+
+        // CHANNEL PERFORMANCE
+        new Chart(document.getElementById('channelChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Radio', 'Digital', 'Community'],
+                datasets: [{
+                    data: [3.9, 8.7, 4.2],
+                    backgroundColor: ['#00a86b', '#00d084', '#38a169'],
+                    borderRadius: 8,
+                    barThickness: 40
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 10,
+                        grid: { color: '#f1f5f9' },
+                        ticks: { callback: v => v + '%', font: { size: 11, weight: 600 } }
+                    },
+                    x: { 
+                        grid: { display: false },
+                        ticks: { font: { size: 11, weight: 600 } }
+                    }
+                }
+            }
+        });
+
+        // BUDGET ALLOCATION
+        new Chart(document.getElementById('budgetChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Radio 25%', 'Digital 15%', 'Community 25%', 'Creative 15%', 'Research 10%', 'M&E 5%', 'Other 5%'],
+                datasets: [{
+                    data: [99, 59, 99, 59, 40, 20, 20],
+                    backgroundColor: ['#00a86b', '#00d084', '#38a169', '#48bb78', '#68d391', '#9ae6b4', '#c6f6d5'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'right',
+                        labels: { boxWidth: 12, padding: 8, font: { size: 11, weight: 600 } }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+
+        console.log('✅ Dashboard optimized - enrollment curve visible, reach metrics prominent!');
+    </script>
+</body>
+</html>
